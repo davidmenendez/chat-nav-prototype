@@ -90,6 +90,9 @@ main {
 }
 
 .list {
+  // Containing block for the absolutely positioned `.sr-only` text in each
+  // message. Without it they escape the list's overflow and stretch the page.
+  position: relative;
   flex: 1;
   overflow-y: auto;
   padding: 16px;
