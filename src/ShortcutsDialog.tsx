@@ -1,48 +1,60 @@
 import { useEffect, useRef } from "react";
 
+interface Shortcut {
+  /** Where the key works. */
+  where: string;
+  keys: string;
+  action: string;
+}
+
+/** The shortcut list. `entryLabel` is the key that enters the message list from the message box. */
+function shortcutsFor(entryLabel: string): Shortcut[] {
+  return [
+    { where: "Message box", keys: entryLabel, action: "Move to the most recent message" },
+    { where: "Message box", keys: "F6", action: "Switch region: header, messages, message box" },
+    {
+      where: "Messages",
+      keys: "↑ / ↓",
+      action: "Previous / next message (↓ on the last message returns to the message box)",
+    },
+    { where: "Messages", keys: "Home / End", action: "First / last message" },
+    {
+      where: "Messages",
+      keys: "Enter",
+      action: "Interact with the message: move into its links, buttons and files",
+    },
+    { where: "Messages", keys: "Esc", action: "Return to the message box" },
+    {
+      where: "Message content",
+      keys: "Tab / Shift+Tab",
+      action: "Next / previous item in the message",
+    },
+    { where: "Message content", keys: "Esc", action: "Return to the message" },
+    { where: "Anywhere (not typing)", keys: "?", action: "Open this dialog" },
+  ];
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
   entryLabel: string;
 }
 
+/** Modal list of keyboard shortcuts, built on the native `<dialog>`. */
 export function ShortcutsDialog({ open, onClose, entryLabel }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
+  // Keep the native dialog in step with the `open` prop.
   useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
   }, [open]);
-
-  const rows: [string, string, string][] = [
-    ["Message box", entryLabel, "Move to the most recent message"],
-    ["Message box", "F6", "Switch region: header, messages, message box"],
-    [
-      "Messages",
-      "↑ / ↓",
-      "Previous / next message (↓ on the last message returns to the message box)",
-    ],
-    ["Messages", "Home / End", "First / last message"],
-    [
-      "Messages",
-      "Enter",
-      "Interact with the message: move into its links, buttons and files",
-    ],
-    ["Messages", "Esc", "Return to the message box"],
-    [
-      "Message content",
-      "Tab / Shift+Tab",
-      "Next / previous item in the message",
-    ],
-    ["Message content", "Esc", "Return to the message"],
-    ["Anywhere (not typing)", "?", "Open this dialog"],
-  ];
 
   return (
     <dialog
-      ref={ref}
+      ref={dialogRef}
       className="dialog"
       aria-labelledby="shortcuts-title"
       onClose={onClose}
@@ -57,7 +69,7 @@ export function ShortcutsDialog({ open, onClose, entryLabel }: Props) {
           </tr>
         </thead>
         <tbody>
-          {rows.map(([where, keys, action]) => (
+          {shortcutsFor(entryLabel).map(({ where, keys, action }) => (
             <tr key={where + keys}>
               <td>{where}</td>
               <td>

@@ -1,31 +1,26 @@
 import { useCallback, useState } from "react";
 import { Chat } from "./Chat";
+import { LabPanel } from "./LabPanel";
 import { defaultSettings, type NavSettings } from "./settings";
 import "./App.scss";
+
+/** How many recent announcements the lab panel keeps. */
+const LOG_LIMIT = 8;
 
 export default function App() {
   const [settings, setSettings] = useState<NavSettings>(defaultSettings);
   const [log, setLog] = useState<string[]>([]);
-  const onLog = useCallback(
-    (t: string) => setLog((l) => [t, ...l].slice(0, 8)),
+
+  // Newest first, trimmed to LOG_LIMIT.
+  const addToLog = useCallback(
+    (text: string) => setLog((entries) => [text, ...entries].slice(0, LOG_LIMIT)),
     [],
   );
-  const set = <K extends keyof NavSettings>(k: K, v: NavSettings[K]) =>
-    setSettings((s) => ({ ...s, [k]: v }));
 
-  const check = (
-    k: "tabEntersMessage" | "f6" | "showHint" | "announce",
-    label: string,
-  ) => (
-    <label className="opt">
-      <input
-        type="checkbox"
-        checked={settings[k]}
-        onChange={(e) => set(k, e.target.checked)}
-      />{" "}
-      {label}
-    </label>
-  );
+  const changeSetting = <K extends keyof NavSettings>(
+    key: K,
+    value: NavSettings[K],
+  ) => setSettings((current) => ({ ...current, [key]: value }));
 
   return (
     <div className="app">
@@ -33,82 +28,9 @@ export default function App() {
         Skip to message box
       </a>
       <main>
-        <Chat settings={settings} onLog={onLog} />
+        <Chat settings={settings} onLog={addToLog} />
       </main>
-
-      <aside className="lab" aria-label="Prototype controls">
-        <h2>Navigation lab</h2>
-        <p className="muted">
-          Prototype for{" "}
-          <a href="https://github.com/carbon-design-system/carbon-ai-chat/issues/1209">
-            carbon-ai-chat #1209
-          </a>
-          . Change the model, then try it with the keyboard.
-        </p>
-
-        <fieldset>
-          <legend>Entry key (from message box)</legend>
-          <label className="opt">
-            <input
-              type="radio"
-              name="entry"
-              checked={settings.entryKey === "ArrowUp"}
-              onChange={() => set("entryKey", "ArrowUp")}
-            />{" "}
-            ↑ at start of input
-          </label>
-          <label className="opt">
-            <input
-              type="radio"
-              name="entry"
-              checked={settings.entryKey === "Alt+ArrowUp"}
-              onChange={() => set("entryKey", "Alt+ArrowUp")}
-            />{" "}
-            Alt + ↑ anywhere
-          </label>
-        </fieldset>
-
-        <fieldset>
-          <legend>Message focused on entry</legend>
-          <label className="opt">
-            <input
-              type="radio"
-              name="target"
-              checked={settings.entryTarget === "last"}
-              onChange={() => set("entryTarget", "last")}
-            />{" "}
-            Latest message
-          </label>
-          <label className="opt">
-            <input
-              type="radio"
-              name="target"
-              checked={settings.entryTarget === "remembered"}
-              onChange={() => set("entryTarget", "remembered")}
-            />{" "}
-            Last visited message
-          </label>
-        </fieldset>
-
-        <fieldset>
-          <legend>Options</legend>
-          {check("tabEntersMessage", "Tab on a message enters its content")}
-          {check("f6", "F6 cycles regions")}
-          {check("showHint", "Show contextual key hint")}
-          {check("announce", "Announce via live region")}
-        </fieldset>
-
-        <h3>Announcements</h3>
-        {log.length ? (
-          <ol className="log">
-            {log.map((l, i) => (
-              <li key={`${i}-${l}`}>{l}</li>
-            ))}
-          </ol>
-        ) : (
-          <p className="muted">Nothing announced yet.</p>
-        )}
-      </aside>
+      <LabPanel settings={settings} onChange={changeSetting} log={log} />
     </div>
   );
 }

@@ -11,16 +11,32 @@ export interface ChatMessage {
   blocks: Block[];
 }
 
-/** Number of tab stops inside a message. Drives the "Enter to interact" hint. */
-export function countInteractive(m: ChatMessage): number {
-  let n = m.role === "assistant" ? 3 : 0; // copy / thumbs up / thumbs down toolbar
-  for (const b of m.blocks) {
-    if (b.type === "code") n += 1;
-    if (b.type === "links") n += b.links.length;
-    if (b.type === "chips") n += b.options.length;
-    if (b.type === "attachments") n += b.files.length;
+/** Copy, Helpful and Not helpful. Shown under every assistant message. */
+export const FEEDBACK_BUTTON_COUNT = 3;
+
+/** How many controls a block holds. */
+function countBlockControls(block: Block): number {
+  switch (block.type) {
+    case "text":
+      return 0;
+    case "code":
+      return 1; // the Copy code button
+    case "links":
+      return block.links.length;
+    case "chips":
+      return block.options.length;
+    case "attachments":
+      return block.files.length;
   }
-  return n;
+}
+
+/** Number of tab stops inside a message. Drives the "Enter to interact" hint. */
+export function countInteractive(message: ChatMessage): number {
+  const feedback = message.role === "assistant" ? FEEDBACK_BUTTON_COUNT : 0;
+  return message.blocks.reduce(
+    (total, block) => total + countBlockControls(block),
+    feedback,
+  );
 }
 
 export const seedMessages: ChatMessage[] = [

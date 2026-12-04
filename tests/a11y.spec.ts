@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { press } from "./helpers.ts";
 
 // PURPOSE
 // The goal of this suite is NOT to prove the prototype is fully accessible.
@@ -46,10 +47,6 @@ async function expectSemanticallyClean(page: Page) {
   );
   expect(unreviewed, "axe could not decide; review by hand").toEqual([]);
 }
-
-const press = async (page: Page, ...keys: string[]) => {
-  for (const k of keys) await page.keyboard.press(k);
-};
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");

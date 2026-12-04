@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { press } from "./helpers.ts";
 
 // Automated version of the checks in docs/keyboard-navigation.md.
 // These check where focus lands, not what a screen reader says.
@@ -11,10 +12,6 @@ const where = (page: Page) =>
     if (card) return `in message ${card.dataset.msgIndex}: ${a.textContent?.trim()}`;
     return a.id || a.textContent?.trim() || a.tagName;
   });
-
-const press = async (page: Page, ...keys: string[]) => {
-  for (const k of keys) await page.keyboard.press(k);
-};
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");

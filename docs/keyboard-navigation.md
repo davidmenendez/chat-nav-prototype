@@ -181,18 +181,18 @@ These switch between alternatives live. Each one is a question the team should a
 
 ## 7. How it is built, and why
 
-All keyboard logic is in [`src/Chat.tsx`](../src/Chat.tsx). Message markup is in [`src/Message.tsx`](../src/Message.tsx). The options in section 6 are in [`src/settings.ts`](../src/settings.ts).
+Keyboard navigation between regions and messages is in [`src/Chat.tsx`](../src/Chat.tsx). The `↑` entry key is in [`src/Composer.tsx`](../src/Composer.tsx). Message markup is in [`src/Message.tsx`](../src/Message.tsx) and [`src/MessageBlock.tsx`](../src/MessageBlock.tsx). The options in section 6 are in [`src/settings.ts`](../src/settings.ts).
 
 | Technique | Where | Why |
 |---|---|---|
-| **Roving tabindex.** Only the current message has `tabindex="0"`. The rest have `-1`. | `Message.tsx` (`tabIndex={active ? 0 : -1}`) | Gives one tab stop for the list. This is the APG technique for [managing focus in composite components](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex). |
-| **Controls inside a message are `tabindex="-1"` until you press `Enter`.** | `Message.tsx` (`contentTabbable`) | Same idea one level down. Keeps `Tab` fast. |
+| **Roving tabindex.** Only the current message has `tabindex="0"`. The rest have `-1`. | `Message.tsx` (`tabIndex={isActive ? 0 : -1}`) | Gives one tab stop for the list. This is the APG technique for [managing focus in composite components](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex). |
+| **Controls inside a message are `tabindex="-1"` until you press `Enter`.** | `Message.tsx` (`controlsTabbable`) | Same idea one level down. Keeps `Tab` fast. |
 | **Messages are `<article>` elements with `aria-label`, `aria-describedby`, and "N of M" in the name.** | `Message.tsx` | Follows the APG Feed pattern's advice to name each article and describe its main content. |
 | **Native elements everywhere** (`<button>`, `<a>`, `<textarea>`, `<dialog>`). | all | A native element has the right role and keyboard behavior for free. This is the first rule of ARIA. |
 | **Native `<dialog>` with `showModal()`.** | `ShortcutsDialog.tsx` | The browser traps focus, closes on `Esc`, and returns focus on close. This matches the APG [Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) behavior. |
-| **A polite live region (`role="status"`).** | `Chat.tsx` | Announces results without moving focus. The [MDN status role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role) says never to give focus to a status. WCAG [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) requires this for changes that don't take focus. |
-| **`aria-pressed` on Helpful and Not helpful.** | `Message.tsx` | These are toggle buttons. |
-| **Link text adds "(opens in new tab)" for screen readers only.** | `Message.tsx` | Warns before a context change. |
+| **A polite live region (`role="status"`).** | `LiveRegion.tsx`, `useAnnouncer.ts` | Announces results without moving focus. The [MDN status role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role) says never to give focus to a status. WCAG [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) requires this for changes that don't take focus. |
+| **`aria-pressed` on Helpful and Not helpful.** | `MessageBlock.tsx` | These are toggle buttons. |
+| **Link text adds "(opens in new tab)" for screen readers only.** | `MessageBlock.tsx` | Warns before a context change. |
 | **Strong focus ring.** 2px, or 3px on messages. It turns white on dark backgrounds. | `index.scss`, `App.scss` | WCAG [2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html). A blue ring would vanish on blue and black backgrounds. |
 | **Skip link** to the message box. | `App.tsx` | Lets keyboard users bypass the lab panel. |
 
