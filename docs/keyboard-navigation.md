@@ -211,6 +211,11 @@ These were settled while building the prototype. Reopen one only with a reason.
 - **Cost:** a user who leaves with `Tab` has to come back to the message to continue. The roving tab stop remembers the message they were on.
 - **Checked by:** the "focus is not trapped" test in `tests/keyboard.spec.ts`.
 
+**Decision 2: clicking or focusing any control inside a message synchronizes keyboard navigation.**
+- **What:** When a button, link, or child control inside a message receives focus (via mouse click or direct focus), that message becomes the active message and its controls become tabbable (`tabIndex="0"`).
+- **Why:** Clicking a button inside a message must not leave sibling controls at `tabIndex="-1"`, which would cause subsequent `Tab` presses to skip adjoining buttons. It also ensures `Esc` correctly steps back to the message container.
+- **Checked by:** the "clicking a control in a message opens its controls so Tab moves to adjoining items" test in `tests/keyboard.spec.ts`.
+
 ## 8. Open questions and known gaps
 
 This section matters most. These are the places where the prototype is unproven or departs from published guidance. Resolve them before anything ships.
@@ -285,6 +290,7 @@ Use this with a keyboard alone first, then with a screen reader.
 - [ ] `Enter` on a message with controls moves to its first control.
 - [ ] `Enter` on a message without controls tells me so.
 - [ ] `Tab` inside a message visits every control, in a sensible order.
+- [ ] Clicking a button inside a message allows `Tab` to reach adjoining controls and `Esc` to return to the message.
 - [ ] `Esc` goes back one level every time: controls → message → message box.
 - [ ] `Tab` and `Shift` + `Tab` never get stuck.
 - [ ] After `Tab` leaves the chat and I come back, I land on the message I last used.

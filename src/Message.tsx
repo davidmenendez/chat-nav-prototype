@@ -1,4 +1,5 @@
 import { countInteractive, type ChatMessage } from "./data";
+import { MESSAGE_SELECTOR } from "./dom";
 import { FeedbackActions, MessageBlock, type BlockActions } from "./MessageBlock";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
   controlsTabbable: boolean;
   onSend: (text: string) => void;
   onAction: (text: string) => void;
+  /** Focus entered this message or a control inside it. */
+  onFocus: (index: number, insideControls: boolean) => void;
   /** Focus left this message entirely. */
   onLeave: () => void;
 }
@@ -34,6 +37,7 @@ export function Message({
   controlsTabbable,
   onSend,
   onAction,
+  onFocus,
   onLeave,
 }: Props) {
   const { id, role, blocks } = message;
@@ -53,6 +57,11 @@ export function Message({
       ? `${interactiveCount} interactive items. Press Enter to interact.`
       : "No interactive content.";
 
+  const handleFocus = (event: React.FocusEvent<HTMLLIElement>) => {
+    const isControl = !(event.target as HTMLElement).matches(MESSAGE_SELECTOR);
+    onFocus(index, isControl);
+  };
+
   const handleBlur = (event: React.FocusEvent<HTMLLIElement>) => {
     const focusStayedInside = event.currentTarget.contains(
       event.relatedTarget as Node | null,
@@ -61,7 +70,11 @@ export function Message({
   };
 
   return (
-    <li className={`msg msg--${role}`} onBlur={handleBlur}>
+    <li
+      className={`msg msg--${role}`}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+    >
       <article
         className="msg__card"
         tabIndex={isActive ? 0 : -1}

@@ -172,3 +172,19 @@ test("each message has an accessible name with its position", async ({ page }) =
   const first = page.locator('[data-msg-index="0"]');
   await expect(first).toHaveAccessibleName("Assistant, message 1 of 6");
 });
+
+test("clicking a control in a message opens its controls so Tab moves to adjoining items", async ({ page }) => {
+  const helpfulBtn = page.locator('[data-msg-index="3"]').getByRole("button", { name: "Helpful", exact: true });
+  await helpfulBtn.click();
+  expect(await where(page)).toBe("in message 3: Helpful");
+  await press(page, "Tab");
+  expect(await where(page)).toBe("in message 3: Not helpful");
+});
+
+test("clicking a control in a message allows Esc to return to the message card", async ({ page }) => {
+  const copyBtn = page.locator('[data-msg-index="3"]').getByRole("button", { name: "Copy", exact: true });
+  await copyBtn.click();
+  expect(await where(page)).toBe("in message 3: Copy");
+  await press(page, "Escape");
+  expect(await where(page)).toBe("message 3");
+});

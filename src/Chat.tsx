@@ -223,6 +223,15 @@ export function Chat({ settings, onLog }: Props) {
   const enterList = () =>
     focusMessage(settings.entryTarget === "last" ? lastIndex : activeIndex);
 
+  const handleMessageFocus = (index: number, insideControls: boolean) => {
+    setActiveIndex(index);
+    if (insideControls) {
+      setOpenMessageId(messages[index].id);
+    } else {
+      setOpenMessageId(null);
+    }
+  };
+
   const hint = settings.showHint ? keyHints(entryLabel)[zone] : undefined;
 
   return (
@@ -256,6 +265,7 @@ export function Chat({ settings, onLog }: Props) {
               }
               onSend={send}
               onAction={announce}
+              onFocus={handleMessageFocus}
               onLeave={() =>
                 setOpenMessageId((id) => (id === message.id ? null : id))
               }
