@@ -5,7 +5,6 @@ Prototype for exploring keyboard navigation in a chat UI, based on
 
 **Live demo:** https://davidmenendez.github.io/chat-nav-prototype/
 
-
 ```sh
 yarn        # install
 yarn dev    # start the dev server
