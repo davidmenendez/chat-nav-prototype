@@ -2,9 +2,11 @@
 
 Prototype for [carbon-ai-chat#1209](https://github.com/carbon-design-system/carbon-ai-chat/issues/1209).
 
-**Status: proposal for team review.** Nothing here is final. The prototype exists so the team can try the keys, argue about them, and decide.
+**Status: proposal for team review.** Nothing here is final. The prototype exists so the team can try the keys, discuss them, and decide.
 
-**Related:** [`comparison-with-carbon-ai-chat.md`](comparison-with-carbon-ai-chat.md) compares this model with the real chat and lists the refactor needed to adopt it.
+**Related:** [`comparison-with-carbon-ai-chat.md`](comparison-with-carbon-ai-chat.md) compares this model with the real chat and lists the changes needed to adopt it.
+
+**New to terms like "focus", "tab stop" or "live region"?** See the [glossary](#11-glossary).
 
 ## Contents
 
@@ -17,8 +19,9 @@ Prototype for [carbon-ai-chat#1209](https://github.com/carbon-design-system/carb
 7. [How it is built, and why](#7-how-it-is-built-and-why)
    - [Decisions made](#decisions-made)
 8. [Open questions and known gaps](#8-open-questions-and-known-gaps)
-9. [Tests and checklist](#9-test-checklist)
+9. [Test checklist](#9-test-checklist)
 10. [Sources](#10-sources)
+11. [Glossary](#11-glossary)
 
 ---
 
@@ -34,7 +37,7 @@ Chat is mostly a long list of messages, and each message can hold buttons, links
 
 Issue #1209 asks for a flow that covers all five and for instructions that clearly explain the keys.
 
-There is no standard for this. The W3C ARIA Authoring Practices Guide (APG) has no chat pattern. Its closest pattern, [Feed](https://www.w3.org/WAI/ARIA/apg/patterns/feed/), says outright that there is no established keyboard convention for it, and that "providing easily discoverable keyboard interface documentation is especially important". That is why this prototype puts hints on screen and not only in documentation.
+There is no standard for this. The W3C's ARIA Authoring Practices Guide (APG) is the main source of recommended keyboard patterns, and it has no chat pattern. Its closest one, [Feed](https://www.w3.org/WAI/ARIA/apg/patterns/feed/), says there is no established keyboard convention for it, and that "providing easily discoverable keyboard interface documentation is especially important". That is why this prototype puts hints on screen and not only in documentation.
 
 ## 2. Run it and try it (5 minutes)
 
@@ -147,13 +150,13 @@ Focus is **not trapped** inside a message. For example, with a message that has 
 
 ## 5. What a screen reader says
 
-Each message is an `article` with a name and a description. Focusing the latest assistant message should sound roughly like:
+Each message is marked up as an `article` (a self-contained piece of content) with a name and a description. Focusing the latest assistant message should sound roughly like:
 
 > "Assistant, message 6 of 6. Glad to hear it. Press ↑ from the message box to start browsing the conversation. 3 interactive items. Press Enter to interact."
 
 Messages with nothing to interact with say "No interactive content." Pressing `Enter` on one is announced the same way.
 
-Other announcements (through a polite live region):
+Other announcements (made through a polite live region, which reads text aloud without moving focus):
 
 | When | Announced |
 |---|---|
@@ -181,20 +184,32 @@ These switch between alternatives live. Each one is a question the team should a
 
 ## 7. How it is built, and why
 
-Keyboard navigation between regions and messages is in [`src/Chat.tsx`](../src/Chat.tsx). The `↑` entry key is in [`src/Composer.tsx`](../src/Composer.tsx). Message markup is in [`src/Message.tsx`](../src/Message.tsx) and [`src/MessageBlock.tsx`](../src/MessageBlock.tsx). The options in section 6 are in [`src/settings.ts`](../src/settings.ts).
+Keyboard navigation between regions and messages is in [`src/Chat.tsx`](../src/Chat.tsx). The `↑` entry key is in [`src/Composer.tsx`](../src/Composer.tsx) (the code calls the message box "composer"). Message markup is in [`src/Message.tsx`](../src/Message.tsx) and [`src/MessageBlock.tsx`](../src/MessageBlock.tsx). The options in section 6 are in [`src/settings.ts`](../src/settings.ts).
+
+The table lists the main techniques, the file each one lives in, and the reason for it.
 
 | Technique | Where | Why |
 |---|---|---|
 | **Roving tabindex.** Only the current message has `tabindex="0"`. The rest have `-1`. | `Message.tsx` (`tabIndex={isActive ? 0 : -1}`) | Gives one tab stop for the list. This is the APG technique for [managing focus in composite components](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex). |
 | **Controls inside a message are `tabindex="-1"` until you press `Enter`.** | `Message.tsx` (`controlsTabbable`) | Same idea one level down. Keeps `Tab` fast. |
 | **Messages are `<article>` elements with `aria-label`, `aria-describedby`, and "N of M" in the name.** | `Message.tsx` | Follows the APG Feed pattern's advice to name each article and describe its main content. |
-| **Native elements everywhere** (`<button>`, `<a>`, `<textarea>`, `<dialog>`). | all | A native element has the right role and keyboard behavior for free. This is the first rule of ARIA. |
+| **Built-in HTML elements everywhere** (`<button>`, `<a>`, `<textarea>`, `<dialog>`). | all | A built-in element already has the right role and keyboard behavior. This is the first rule of ARIA: use plain HTML when it does the job. |
 | **Native `<dialog>` with `showModal()`.** | `ShortcutsDialog.tsx` | The browser traps focus, closes on `Esc`, and returns focus on close. This matches the APG [Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) behavior. |
 | **A polite live region (`role="status"`).** | `LiveRegion.tsx`, `useAnnouncer.ts` | Announces results without moving focus. The [MDN status role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role) says never to give focus to a status. WCAG [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) requires this for changes that don't take focus. |
 | **`aria-pressed` on Helpful and Not helpful.** | `MessageBlock.tsx` | These are toggle buttons. |
 | **Link text adds "(opens in new tab)" for screen readers only.** | `MessageBlock.tsx` | Warns before a context change. |
 | **Strong focus ring.** 2px, or 3px on messages. It turns white on dark backgrounds. | `index.scss`, `App.scss` | WCAG [2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html). A blue ring would vanish on blue and black backgrounds. |
-| **Skip link** to the message box. | `App.tsx` | Lets keyboard users bypass the lab panel. |
+| **Skip link** to the message box. | `App.tsx` | Lets keyboard users jump past the page header and straight to the message box. |
+
+### Decisions made
+
+These were settled while building the prototype. Reopen one only with a reason.
+
+**Decision 1: focus is not trapped inside a message.**
+- **What:** `Tab` on a message's last control moves on to the next thing on the page. `Shift` + `Tab` on its first control goes back to the message. `Esc` is a shortcut back, never the only way out.
+- **Why:** `Tab` keeps working the way people expect, and nobody has to know about `Esc` to get unstuck. This follows WCAG [2.1.2 No Keyboard Trap](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html).
+- **Cost:** a user who leaves with `Tab` has to come back to the message to continue. The roving tab stop remembers the message they were on.
+- **Checked by:** the "focus is not trapped" test in `tests/keyboard.spec.ts`.
 
 ## 8. Open questions and known gaps
 
@@ -205,7 +220,7 @@ This section matters most. These are the places where the prototype is unproven 
 Screen readers like NVDA and JAWS have a **browse mode** where they capture arrow keys to read the page line by line. The page may never see our `↑` and `↓`. Switching to **focus mode** passes the keys through, but users may not know to do that.
 
 - The APG Feed pattern notes that screen readers in reading mode supply their own keys for moving between articles.
-- The VoiceOver check on the issue only covered one route on macOS, and the original JAWS finding is still unverified.
+- The VoiceOver check in the issue covered only one route on macOS, and the original JAWS finding has not been confirmed.
 
 **Needed:** test the exact key set with NVDA, JAWS and VoiceOver, in both browse and focus modes. This is the biggest risk to the proposal.
 
@@ -293,6 +308,7 @@ Read these before changing the model.
 - [Toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/): a possible way to reduce tab stops in the message actions. It is not used in the prototype.
 
 **WCAG 2.2 (Understanding documents)**
+- [2.1.2 No Keyboard Trap](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html)
 - [2.1.4 Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html)
 - [2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)
 - [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
@@ -301,3 +317,22 @@ Read these before changing the model.
 - [ARIA live regions](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions)
 - [`status` role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role)
 - [`log` role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/log_role)
+
+## 11. Glossary
+
+Short definitions of the terms used in these docs.
+
+| Term | Meaning |
+|---|---|
+| **Focus** | The one element that receives key presses right now. It is shown by a visible ring (the "focus ring"). |
+| **Tab stop** | An element that `Tab` can land on. |
+| **Roving tabindex** | A technique where only one item in a group (here, one message) is a tab stop. Arrow keys move the tab stop to another item. |
+| **Region** | A big area of the page: the header, the messages, or the message box. |
+| **Screen reader** | Software that reads the screen aloud for people who are blind or have low vision. Examples: VoiceOver (Mac), NVDA and JAWS (Windows). |
+| **Live region** | A hidden area of the page whose text a screen reader reads aloud when it changes. We use it to say "Code copied" without moving focus. |
+| **Browse mode / focus mode** | Two ways a Windows screen reader handles keys. In browse mode it keeps the arrow keys for reading. In focus mode it passes them to the page. |
+| **Focus trap** | A place focus cannot leave using `Tab`. Allowed only in modal dialogs. |
+| **ARIA** | A set of HTML attributes (such as `aria-label`) that give assistive technology extra information. |
+| **APG** | The W3C's ARIA Authoring Practices Guide. It describes recommended keyboard behavior for common widgets. |
+| **WCAG** | The Web Content Accessibility Guidelines. The numbered rules (such as 2.1.2) are the accessibility requirements. |
+| **axe** | An automated tool that scans a page for accessibility problems. It finds many, but not all. |

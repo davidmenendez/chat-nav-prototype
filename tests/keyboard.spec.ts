@@ -79,7 +79,7 @@ test("Enter moves into a message and Tab visits each control in order", async ({
 });
 
 test("focus is not trapped: Tab leaves after the last control, Shift+Tab leaves before the first", async ({ page }) => {
-  // Message 1 is a user message with 2 attachment buttons. See "Decisions made" in the docs.
+  // Message 1 is a user message with 2 attachment buttons. See "Decisions made" in docs/keyboard-navigation.md.
   await press(page, "ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp", "Enter");
   expect(await where(page)).toBe("in message 1: requirements.pdf 240 KB");
   await press(page, "Tab");

@@ -2,9 +2,11 @@
 
 This doc compares the keyboard model in this prototype with the one in the real [carbon-ai-chat](https://github.com/carbon-design-system/carbon-ai-chat) repo. It then lists the changes needed to move the real chat to the prototype's model.
 
-Read [`keyboard-navigation.md`](keyboard-navigation.md) first. It explains the prototype's model and why it is built this way.
+Read [`keyboard-navigation.md`](keyboard-navigation.md) first. It explains the prototype's model and why it is built this way. Its [glossary](keyboard-navigation.md#11-glossary) explains terms such as "focus", "tab stop" and "screen reader".
 
 **Status: proposal for team review.** Where the code could not tell me something, this doc says so.
+
+**Names used here:** the **message box** is where you type. The code calls it the "prompt line" (real chat) or "composer" (prototype). The **shells** are the new shared components that will hold the message list code (`cds-aichat-messages-shell` for the list, `cds-aichat-message-item-shell` for one message).
 
 ## Contents
 
@@ -23,7 +25,7 @@ Read [`keyboard-navigation.md`](keyboard-navigation.md) first. It explains the p
 
 ## 1. Summary
 
-- **The chat already has a keyboard model.** Each message has a hidden "focus handle". `↑` and `↓` move between handles, `Esc` returns to the input, and `Enter` re-reads the message. Two "scroll handles" at the top and bottom of the list are how users get in.
+- **The chat already has a keyboard model.** Each message has a hidden "focus handle" (an invisible element that takes keyboard focus for that message). `↑` and `↓` move between handles, `Esc` returns to the message box, and `Enter` re-reads the message. Two "scroll handles" at the top and bottom of the list are how users get in.
 - **The main problem is discovery** (issue #1209). The entry point is a scroll handle that users only find if they happen to `Tab` onto it. The instructions are one long label on that handle.
 - **The prototype changes four things:** how you enter (`↑` from the message box), what a message announces (its position and content), how you reach controls inside a message (`Enter` to step in, `Esc` to step back), and where the instructions live (a visible hint under the message box).
 - **Do not refactor the legacy files.** `components-legacy/` is being deleted (#1843). The keyboard logic is already moving into the shared list shell (#1842). **Our changes should land in the shells, after #1842.**
@@ -36,7 +38,7 @@ Read [`keyboard-navigation.md`](keyboard-navigation.md) first. It explains the p
 | Topic | Today (`main`) | Prototype |
 |---|---|---|
 | **Enter the list** | `Tab` to a scroll handle ("Chat history begin" or "end"), then `Enter`, `Space` or click. `F6` also works, but it is off by default. | `↑` from the message box (cursor at the start). Also `F6`. |
-| **Tab stops for the list** | The two scroll handles. Message handles are `tabindex="-1"`. | One message at a time (roving tabindex). No scroll handles. |
+| **Tab stops for the list** | The two scroll handles. Message handles are `tabindex="-1"`. | One message at a time is a tab stop ("roving tabindex"). No scroll handles. |
 | **What takes focus** | A hidden `<div role="button" tabindex="-1">` inside each message. | The message itself (`<article tabindex="0">`). |
 | **What it announces** | "{who} said" plus the message's text, built when focus arrives. | "Assistant, message 4 of 6", then the text as a description, then "N interactive items. Press Enter to interact." |
 | **Move between messages** | `↑` / `↓`. Stops at the ends. | `↑` / `↓`, plus `Home` / `End`. `↓` on the last message returns to the message box. |
@@ -83,7 +85,7 @@ From `MessageComponent.tsx:1260`:
 
 In `AppShell.tsx:734-815`:
 - `F6` (configurable) toggles between the message box and the first item of the last message. It is **off by default** (`store/reducerUtils.ts:119`, `isOn: false`). It is an `@experimental` public setting (`types/config/ShortcutConfig.ts`).
-- `Esc` anywhere in the message area moves focus to the message box. It looks through shadow roots.
+- `Esc` anywhere in the message area moves focus to the message box. It also works for elements inside web components (their "shadow roots", which hide their contents from normal page searches).
 - I found **no `↑` entry from the message box**.
 
 ### 3.5 Controls inside messages
@@ -100,7 +102,7 @@ I found no code that takes links or buttons inside a message out of the `Tab` or
 
 | Issue | What | State |
 |---|---|---|
-| #2310 | Epic: extract a shared message list shell. | Open. |
+| #2310 | Umbrella issue: extract a shared message list shell. | Open. |
 | #1842 | Move this keyboard logic into `cds-aichat-messages-shell` and `cds-aichat-message-item-shell`. **No model change.** | Open. Branch `1842-keyboard-nav-messages-shell` exists, with the focus handle moved to the row and arrow navigation in the list. |
 | #1843 | Make the chat use the shells and delete `components-legacy/`. | Open. |
 | #1209 | Review the model and its instructions. **Follows #1842.** | Showed as closed on GitHub when checked. This prototype is the working demo for it. |
@@ -111,7 +113,7 @@ Rules in #1842 that our changes must respect or consciously break:
 - `Home` and `End` stay unbound.
 - Text inputs and editable content keep their own keys.
 - Arrow keys must not also scroll the panel.
-- Skip rows that are inert or `aria-hidden`.
+- Skip rows that are hidden from users (`inert` or `aria-hidden`).
 - Focus survives a row being replaced.
 - The app keeps the document-level shortcuts and `Esc`.
 
@@ -131,7 +133,7 @@ The issue says that changing the model is out of scope for #1842, and that #1209
 - **Today:** "{who} said" followed by the full text of the message, read as one label.
 - **Prototype:** a short name with position ("Assistant, message 4 of 6"), the text as a description, and a note on how many controls it holds.
 - **Why it is better:** users learn where they are and whether there is anything to interact with, before pressing a key. The position matches the intent of the APG Feed pattern, which names each article and describes its main content.
-- **Cost:** the prototype describes a message with its first text block. Real messages hold markdown, tables, cards, code and custom content, some inside shadow DOM. ARIA references do not cross shadow boundaries. **Keep `nodeToText`** to build the description, and put it in the same tree as the element that references it.
+- **Cost:** the prototype describes a message with its first text block. Real messages hold markdown, tables, cards, code and custom content, some inside shadow DOM (a web component's private, hidden part of the page). An `aria-describedby` link cannot point across that boundary. **Keep `nodeToText`** (the chat's helper that turns a message into plain text) to build the description, and put the text in the same tree as the element that refers to it.
 
 ### 4.3 Reaching controls inside a message
 
@@ -161,7 +163,7 @@ Keep the chat's shared announcer. **Do not port the prototype's status region.**
 
 - **Today:** I found no list or article roles on the message list or its messages. (`role="list"` is used elsewhere, for example file attachments and reasoning steps.)
 - **Prototype:** a list of articles with names.
-- **For the chat:** put the roles on the host elements of the shells (`accessibility.md` says shadow DOM can hide implicit semantics). Check the result with axe and screen readers.
+- **For the chat:** put the roles on the outer ("host") elements of the shells, because the chat's `accessibility.md` warns that shadow DOM can hide built-in semantics. Check the result with axe (the automated accessibility scanner) and with screen readers.
 
 ## 5. Where the prototype is weaker or unproven
 
@@ -203,11 +205,11 @@ The prompt-line already fires `cds-aichat-prompt-keydown` for each key. **I did 
 | Chat behavior | In the prototype? |
 |---|---|
 | Ignore keys pressed with a modifier | No. `Shift` + `↑` would navigate. |
-| Skip rows that are inert or `aria-hidden` | No. |
+| Skip rows that are hidden from users (`inert` or `aria-hidden`) | No. |
 | Keep focus if a row is replaced or moved | No. |
 | Stop at the ends without wrapping | Yes. |
 | Keep native keys in text inputs inside messages | Partly. The list ignores keys that come from inside a message. |
-| Work across shadow DOM | No. Plain React. |
+| Work across shadow DOM (web components) | No. Plain React. |
 | Mobile behavior | No. |
 | Human-agent banner, home screen, streaming | No. |
 | Scroll very tall messages with the keyboard | No. `↑` / `↓` are taken. This is also true today. |
@@ -265,11 +267,11 @@ Each phase should be its own PR, and the repo has size rules for PRs (`reference
 | **1. Semantics** | Add the name with position, the description, and `list` / `article` roles. Keep `↑` `↓` `Esc` as they are. | No, additive | axe passes. Screen readers announce position and content. |
 | **2. Discovery** | Add the hint under the message box. Shorten the scroll-handle strings. Add `↑` entry from the message box with a prompt-line hook. Keep the handles. | Additive | A new user finds the keys without documentation. `↑` never fights autocomplete or cursor movement. |
 | **3. Step in / step back** | Add `Enter` to step in and `Esc` one level at a time. Start with option **A** from [5.2](#52-controls-hidden-from-tab-until-enter). | Yes | Documented in the shortcuts list. Tests cover each level. |
-| **4. Decide and clean up** | After user testing: decide on roving tabindex and option B, whether to keep the scroll handles, and on `Home` / `End`. Deprecate old strings. | Yes | Decisions recorded in an ADR (`docs/adr/`). |
+| **4. Decide and clean up** | After user testing: decide on roving tabindex and option B, whether to keep the scroll handles, and on `Home` / `End`. Deprecate old strings. | Yes | Decisions written down as an ADR (architecture decision record) in `docs/adr/`. |
 
 Tests for every phase:
-- **Component tests** for each shell (the repo already runs these in three browsers). Port the key checks from [`tests/keyboard.spec.ts`](../tests/keyboard.spec.ts).
-- **End-to-end tests** in `examples/shared/playwright`. The repo already uses `@axe-core/playwright` there. Port the structure checks from [`tests/a11y.spec.ts`](../tests/a11y.spec.ts).
+- **Component tests** for each shell (small tests of one component; the repo already runs these in three browsers). Port the key checks from [`tests/keyboard.spec.ts`](../tests/keyboard.spec.ts).
+- **End-to-end tests** (tests that drive a whole page like a user) in `examples/shared/playwright`. The repo already uses `@axe-core/playwright` there. Port the structure checks from [`tests/a11y.spec.ts`](../tests/a11y.spec.ts).
 - **Manual** screen reader pass with VoiceOver and NVDA after every phase, as `references/accessibility.md` requires.
 
 An optional safety net for phases 2 and 3 is an `@experimental` setting that turns the new behavior on, removed once the decision is made. The repo treats public API changes carefully (see `docs/adr/`), so check with the maintainers first.
