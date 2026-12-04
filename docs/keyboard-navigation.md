@@ -1,0 +1,303 @@
+# Chat keyboard navigation: proposal and prototype guide
+
+Prototype for [carbon-ai-chat#1209](https://github.com/carbon-design-system/carbon-ai-chat/issues/1209).
+
+**Status: proposal for team review.** Nothing here is final. The prototype exists so the team can try the keys, argue about them, and decide.
+
+**Related:** [`comparison-with-carbon-ai-chat.md`](comparison-with-carbon-ai-chat.md) compares this model with the real chat and lists the refactor needed to adopt it.
+
+## Contents
+
+1. [The problem](#1-the-problem)
+2. [Run it and try it (5 minutes)](#2-run-it-and-try-it-5-minutes)
+3. [The proposed flow](#3-the-proposed-flow)
+4. [Key reference](#4-key-reference)
+5. [What a screen reader says](#5-what-a-screen-reader-says)
+6. [The Navigation lab toggles](#6-the-navigation-lab-toggles)
+7. [How it is built, and why](#7-how-it-is-built-and-why)
+   - [Decisions made](#decisions-made)
+8. [Open questions and known gaps](#8-open-questions-and-known-gaps)
+9. [Tests and checklist](#9-test-checklist)
+10. [Sources](#10-sources)
+
+---
+
+## 1. The problem
+
+Chat is mostly a long list of messages, and each message can hold buttons, links, files and code. Mouse users just click. Keyboard and screen reader users need a way to:
+
+- find out that message navigation exists (**discover**),
+- get into the message list (**enter**),
+- move from message to message (**move**),
+- reach the buttons and links inside a message (**interact**),
+- get back to the message box (**exit**).
+
+Issue #1209 asks for a flow that covers all five and for instructions that clearly explain the keys.
+
+There is no standard for this. The W3C ARIA Authoring Practices Guide (APG) has no chat pattern. Its closest pattern, [Feed](https://www.w3.org/WAI/ARIA/apg/patterns/feed/), says outright that there is no established keyboard convention for it, and that "providing easily discoverable keyboard interface documentation is especially important". That is why this prototype puts hints on screen and not only in documentation.
+
+## 2. Run it and try it (5 minutes)
+
+```sh
+yarn
+yarn dev
+```
+
+Open the URL Vite prints. The chat is on the left and the **Navigation lab** panel is on the right.
+
+**Put your mouse away.** Then:
+
+1. Press `Tab` until you reach the message box (the first `Tab` offers a skip link).
+2. Press `↑`. Focus jumps to the **latest message**, and a blue outline shows where you are.
+3. Press `↑` and `↓` to move between messages. Try `Home` and `End`.
+4. Stop on the message with the code block, links and chips. Press `Enter`. Focus moves to its first button.
+5. Press `Tab` a few times to walk through its controls. Press `Esc` to return to the message.
+6. Press `Esc` again to return to the message box.
+7. Press `F6` to jump between the header, the messages and the message box.
+8. Press `?` (when you're not typing in the message box) to open the shortcuts list.
+
+Also watch two things while you try it:
+
+- The line of small text under the message box changes depending on where you are. It always shows the keys that work right now.
+- The **Announcements** list in the lab panel shows what a screen reader would be told.
+
+## 3. The proposed flow
+
+Think of the chat as three **regions**: header, messages, and message box. Inside the messages region there are two **levels**: the message itself, and the controls inside it.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    Composer: Message box
+    Message: On a message
+    Inside: Inside a message
+    Composer --> Message: ↑ (entry)
+    Message --> Message: ↑ ↓ Home End
+    Message --> Composer: ↓ on last message, or Esc
+    Message --> Inside: Enter
+    Inside --> Inside: Tab / Shift+Tab
+    Inside --> Message: Esc
+```
+
+The five steps from the issue map to the flow like this:
+
+| Step | What happens |
+|---|---|
+| **Discover** | A hint under the message box says `↑ browse messages`. The message box also points to it with `aria-describedby`, so screen readers read it. Each message says how many controls it holds. A `?` key opens the full list. |
+| **Enter** | Press `↑` with the cursor at the start of the message box. Focus goes to the latest message. |
+| **Move** | `↑` and `↓` change message. `Home` and `End` jump to the first and last. |
+| **Interact** | Press `Enter` on a message to move into its buttons and links. `Tab` moves between them. |
+| **Exit** | `Esc` steps back one level: controls → message → message box. `↓` on the last message also returns to the message box. |
+
+### Design rules behind the flow
+
+These rules explain most of the choices. If you change a key, check it against the rules.
+
+1. **One tab stop for the whole list.** `Tab` should not walk through 40 messages × 5 buttons. Only the current message is tabbable. Other keys move within the list.
+2. **Stepping into a message is deliberate.** A message's buttons are skipped by default. `Enter` opens them. This keeps `Tab` fast.
+3. **`Esc` always means "go back one level".** It never closes things you didn't open.
+4. **Never trap focus.** `Tab` always moves on and leaves the message when its controls run out. `Esc` is a shortcut back, never the only way out. See [decision 1](#decisions-made).
+5. **Show the keys on screen.** Nobody should have to read documentation to learn the keys.
+6. **Say what changed.** Anything that happens without moving focus is announced.
+
+## 4. Key reference
+
+### In the message box
+
+| Key | Action |
+|---|---|
+| `↑` (cursor at the very start) | Go to the latest message |
+| `Enter` | Send |
+| `Shift` + `Enter` | New line |
+| `F6` / `Shift` + `F6` | Next / previous region |
+| `Shift` + `Tab` | Go to the current message |
+
+`↑` only enters the list when the cursor is at the start. If you're editing multi-line text, `↑` still moves the cursor.
+
+### On a message
+
+| Key | Action |
+|---|---|
+| `↑` / `↓` | Previous / next message |
+| `Home` / `End` | First / last message |
+| `↓` on the last message | Back to the message box |
+| `Enter` | Move into the message's buttons and links. If there are none, you are told so. |
+| `Esc` | Back to the message box |
+| `Tab` | Leave the list (to the message box) |
+| `F6` / `Shift` + `F6` | Next / previous region |
+
+### Inside a message
+
+| Key | Action |
+|---|---|
+| `Tab` / `Shift` + `Tab` | Next / previous control in this message |
+| `Tab` on the last control | Leaves the message and moves to the message box (the next thing on the page) |
+| `Shift` + `Tab` on the first control | Moves to the message itself |
+| `Enter` / `Space` | Activate the control (normal browser behavior) |
+| `Esc` | Back to the message |
+
+Focus is **not trapped** inside a message. For example, with a message that has 2 buttons: `Tab` focuses the message, `Enter` steps in, `Tab` reaches button 1, `Tab` reaches button 2, and the next `Tab` moves on to the message box. `↑` and `↓` do nothing here, because the arrow keys belong to the message list. To go back a level, use `Esc`.
+
+### Anywhere
+
+| Key | Action |
+|---|---|
+| `?` (when not typing) | Open the shortcuts dialog |
+| `Esc` (in the dialog) | Close it. Focus returns to where you were. |
+
+## 5. What a screen reader says
+
+Each message is an `article` with a name and a description. Focusing the latest assistant message should sound roughly like:
+
+> "Assistant, message 6 of 6. Glad to hear it. Press ↑ from the message box to start browsing the conversation. 3 interactive items. Press Enter to interact."
+
+Messages with nothing to interact with say "No interactive content." Pressing `Enter` on one is announced the same way.
+
+Other announcements (through a polite live region):
+
+| When | Announced |
+|---|---|
+| `Enter` on a message with controls | "Interacting with message. Tab to move between items, Escape to return." |
+| `Esc` out of a message | "Message box" |
+| `Esc` out of its controls | "Back on message" |
+| Copy, Helpful, Not helpful, file open | "Message copied", "Marked helpful", and so on |
+| A new assistant reply | "Assistant replied" |
+| Reset | "Conversation reset" |
+
+The lab panel's **Announcements** list shows the same text, so you can check it without a screen reader.
+
+## 6. The Navigation lab toggles
+
+These switch between alternatives live. Each one is a question the team should answer.
+
+| Toggle | Question it helps answer |
+|---|---|
+| **Entry key: `↑` at start of input** vs **`Alt` + `↑` anywhere** | Is plain `↑` discoverable and easy enough, or does it clash with text editing? `Alt` + `↑` never clashes, but it is harder to find and type. |
+| **Message focused on entry: latest** vs **last visited** | Should you always land on the newest message, or return to where you were? Latest is predictable. Last visited is better for re-reading. |
+| **Tab on a message enters its content** | Is `Enter` to step in too much work? With this on, `Tab` goes straight into the current message's controls. The cost is more `Tab` presses to leave. |
+| **F6 cycles regions** | Is a region shortcut worth the risk? See [open questions](#8-open-questions-and-known-gaps). |
+| **Show contextual key hint** | Does the visible hint help? Turn it off and see how lost you get. |
+| **Announce via live region** | Turn it off to see how much a screen reader user depends on the announcements. |
+
+## 7. How it is built, and why
+
+All keyboard logic is in [`src/Chat.tsx`](../src/Chat.tsx). Message markup is in [`src/Message.tsx`](../src/Message.tsx). The options in section 6 are in [`src/settings.ts`](../src/settings.ts).
+
+| Technique | Where | Why |
+|---|---|---|
+| **Roving tabindex.** Only the current message has `tabindex="0"`. The rest have `-1`. | `Message.tsx` (`tabIndex={active ? 0 : -1}`) | Gives one tab stop for the list. This is the APG technique for [managing focus in composite components](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex). |
+| **Controls inside a message are `tabindex="-1"` until you press `Enter`.** | `Message.tsx` (`contentTabbable`) | Same idea one level down. Keeps `Tab` fast. |
+| **Messages are `<article>` elements with `aria-label`, `aria-describedby`, and "N of M" in the name.** | `Message.tsx` | Follows the APG Feed pattern's advice to name each article and describe its main content. |
+| **Native elements everywhere** (`<button>`, `<a>`, `<textarea>`, `<dialog>`). | all | A native element has the right role and keyboard behavior for free. This is the first rule of ARIA. |
+| **Native `<dialog>` with `showModal()`.** | `ShortcutsDialog.tsx` | The browser traps focus, closes on `Esc`, and returns focus on close. This matches the APG [Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) behavior. |
+| **A polite live region (`role="status"`).** | `Chat.tsx` | Announces results without moving focus. The [MDN status role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role) says never to give focus to a status. WCAG [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) requires this for changes that don't take focus. |
+| **`aria-pressed` on Helpful and Not helpful.** | `Message.tsx` | These are toggle buttons. |
+| **Link text adds "(opens in new tab)" for screen readers only.** | `Message.tsx` | Warns before a context change. |
+| **Strong focus ring.** 2px, or 3px on messages. It turns white on dark backgrounds. | `index.scss`, `App.scss` | WCAG [2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html). A blue ring would vanish on blue and black backgrounds. |
+| **Skip link** to the message box. | `App.tsx` | Lets keyboard users bypass the lab panel. |
+
+## 8. Open questions and known gaps
+
+This section matters most. These are the places where the prototype is unproven or departs from published guidance. Resolve them before anything ships.
+
+### A. Does the arrow-key model work in screen readers' browse mode?
+
+Screen readers like NVDA and JAWS have a **browse mode** where they capture arrow keys to read the page line by line. The page may never see our `↑` and `↓`. Switching to **focus mode** passes the keys through, but users may not know to do that.
+
+- The APG Feed pattern notes that screen readers in reading mode supply their own keys for moving between articles.
+- The VoiceOver check on the issue only covered one route on macOS, and the original JAWS finding is still unverified.
+
+**Needed:** test the exact key set with NVDA, JAWS and VoiceOver, in both browse and focus modes. This is the biggest risk to the proposal.
+
+### B. Should we follow the Feed pattern instead?
+
+The APG Feed pattern suggests `Page Down` / `Page Up` for next / previous article, and `Ctrl` + `End` / `Ctrl` + `Home` to leave the feed. The prototype uses Arrow keys, which are more familiar in chat but depart from that suggestion. The prototype also does not use `role="feed"`. MDN names chat logs as an example of [`role="log"`](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/log_role). We should decide which role fits and whether to offer both key sets.
+
+### C. The `?` shortcut
+
+`?` is a single-character shortcut. WCAG [2.1.4 Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html) requires such shortcuts to be turned off, remapped, or active only when the component has focus. Voice control users are especially affected. The prototype ignores `?` while typing, but it is not otherwise remappable. Options: make `?` work only inside the chat, add a setting, or use a different key.
+
+### D. The `F6` shortcut
+
+Browsers already use `F6` to move focus between the page and the address bar. Taking it inside the page overrides that, and some browsers or assistive technologies may not pass the key through. It is useful, but it needs real testing, and we should offer a second way to reach each region. The APG says to [avoid conflicts with browser shortcuts](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_shortcuts_assignments_browser_conflicts), and names the address bar specifically. It also says [not to use shortcuts as a substitute for access via navigation](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_shortcuts). `Tab` already reaches every region, so this is a convenience, not the only way.
+
+### E. Other things not yet prototyped
+
+- **New messages arriving while focus is in the list.** Focus must not jump. The prototype only handles a reply to a message you send.
+- **Streaming responses.** Announcing every token would be unusable. We need a rule, such as announcing once when the reply starts and once when it finishes.
+- **Long histories** that load more on scroll (the Feed pattern covers this with `aria-busy`).
+- **Touch and mobile screen readers.** These have no arrow keys and need a different model.
+- **Right-to-left languages** and **non-US keyboards**, where `↑`, `?` and `Alt` combinations may behave differently.
+- **Messages in a Carbon AI Chat web component's shadow DOM**, where focus and `aria-describedby` references may not cross boundaries.
+- **People who can only press `Tab` and `Enter`** (some switch setups). With roving tabindex, only the current message is a tab stop, so they reach other messages' controls less easily. See [section 5.2 of the comparison](comparison-with-carbon-ai-chat.md#52-controls-hidden-from-tab-until-enter).
+
+### F. Not tested with assistive technology
+
+The prototype is checked with automated tests in Chrome only (see [Automated tests](#automated-tests)). No screen reader testing has been done.
+
+## 9. Test checklist
+
+### Automated tests
+
+```sh
+yarn test           # runs everything, starts the dev server if needed
+yarn test:report    # opens the last HTML report
+```
+
+**Why they exist.** We are testing a *navigation pattern*, not the whole app. If the app has an unlabeled button or a missing landmark, VoiceOver or JAWS may behave oddly for reasons that have nothing to do with the pattern, and that would skew the results. The accessibility tests keep the app semantically sound, so that when a screen reader does something strange, you can blame the pattern.
+
+> **Rule of thumb.** Tests green and a screen reader acts strangely → suspect the pattern. Tests red → fix the app first, then test again.
+
+| File | What it checks |
+|---|---|
+| `tests/a11y.spec.ts` | **Semantics.** [axe-core](https://github.com/dequelabs/axe-core) scans (WCAG 2.0, 2.1 and 2.2 A/AA, plus best practices) of the initial page, a focused message, a message with its controls open, after a feedback toggle, after a reply arrives, the dialog, and the non-default lab options. It also checks the things axe can't: landmarks and headings, the skip link, message names and descriptions, the accessibility tree of a rich message, tab stops, and `aria-pressed`. |
+| `tests/keyboard.spec.ts` | **Pattern behavior.** Where focus lands for each key in section 4 (enter, move, interact, exit, `F6`, `?`, and the `Alt` + `↑` option). |
+
+**"Could not decide" counts as a failure.** Axe sometimes reports a check as *incomplete* (it can't tell). That could hide a real problem, so the suite fails on it. If you review one by hand and it is fine, add it to `REVIEWED_INCOMPLETE` in `tests/a11y.spec.ts` with a reason. Today there is one: the arrow glyphs in the shortcuts dialog.
+
+**What these tests cannot tell you.** Axe can see that a label exists, but not whether it makes sense. The key tests check where focus goes, not what a screen reader says. So passing tests mean the app is a fair baseline. They do not mean the pattern works. That is what the manual checklist is for.
+
+If you change a key or a label, update the docs and the matching test.
+
+### Manual checklist
+
+Use this with a keyboard alone first, then with a screen reader.
+
+- [ ] I can reach the message box with `Tab`, and the skip link works.
+- [ ] `↑` from the message box lands on the latest message and a visible ring appears.
+- [ ] `↑` / `↓` / `Home` / `End` move between messages, and focus stays visible.
+- [ ] `↓` on the last message returns to the message box.
+- [ ] `Enter` on a message with controls moves to its first control.
+- [ ] `Enter` on a message without controls tells me so.
+- [ ] `Tab` inside a message visits every control, in a sensible order.
+- [ ] `Esc` goes back one level every time: controls → message → message box.
+- [ ] `Tab` and `Shift` + `Tab` never get stuck.
+- [ ] After `Tab` leaves the chat and I come back, I land on the message I last used.
+- [ ] `F6` visits all three regions in order, and `Shift` + `F6` goes backwards.
+- [ ] `?` opens the dialog. `Esc` closes it and focus returns to where I was.
+- [ ] Sending a message puts the reply in the list without stealing focus.
+- [ ] The hint text under the message box matches the keys that really work.
+- [ ] A screen reader names each message, says its position, and mentions interactive content.
+- [ ] A screen reader announces the actions listed in section 5.
+- [ ] I can see the focus ring on every element, including inside blue and dark areas.
+- [ ] With browser zoom at 200%, everything is still reachable.
+
+## 10. Sources
+
+Read these before changing the model.
+
+**W3C ARIA Authoring Practices Guide**
+- [Feed pattern](https://www.w3.org/WAI/ARIA/apg/patterns/feed/): the closest existing pattern. It states that no keyboard convention exists.
+- [Developing a keyboard interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/): roving tabindex, and choosing shortcut behavior.
+- [Dialog (Modal) pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+- [Toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/): a possible way to reduce tab stops in the message actions. It is not used in the prototype.
+
+**WCAG 2.2 (Understanding documents)**
+- [2.1.4 Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html)
+- [2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)
+- [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
+
+**MDN**
+- [ARIA live regions](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions)
+- [`status` role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role)
+- [`log` role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/log_role)

@@ -1,0 +1,31 @@
+@use "@carbon/colors" as c;
+
+// Semantic tokens mapped to the Carbon "white" theme palette.
+$page-bg: c.$gray-20;
+$layer: c.$white;
+$field-bg: c.$gray-10;
+$text: c.$gray-100;
+$text-on-color: c.$white;
+$muted: c.$gray-70;
+$border: c.$gray-50;
+$subtle: c.$gray-30;
+
+$blue: c.$blue-60;
+$blue-hover: c.$blue-70;
+$focus: 2px solid c.$blue-60;
+$focus-inverse: 2px solid c.$white;
+
+$header-bg: c.$gray-100;
+$assistant-bg: c.$gray-10;
+$assistant-border: c.$gray-30;
+$user-bg: c.$blue-60;
+
+$chip-bg: c.$blue-10;
+$chip-text: c.$blue-70;
+$chip-border: c.$blue-40;
+
+$code-bg: c.$gray-100;
+$code-text: c.$gray-10;
+$code-muted: c.$gray-30;
+$code-border: c.$gray-60;
+$code-hover: c.$gray-80;

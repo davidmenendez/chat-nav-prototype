@@ -1,0 +1,95 @@
+@use "variables" as *;
+
+:root {
+  font:
+    14px/1.43 "IBM Plex Sans",
+    system-ui,
+    "Segoe UI",
+    sans-serif;
+  color: $text;
+  background: $page-bg;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  height: 100vh;
+}
+
+:focus-visible {
+  outline: $focus;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.muted {
+  color: $muted;
+}
+
+// Default button: Carbon "tertiary" (outlined).
+button {
+  font: inherit;
+  color: $blue;
+  background: transparent;
+  border: 1px solid $blue;
+  padding: 4px 12px;
+  min-height: 32px;
+  cursor: pointer;
+
+  &:hover {
+    background: $blue-hover;
+    border-color: $blue-hover;
+    color: $text-on-color;
+  }
+
+  &.primary {
+    background: $blue;
+    color: $text-on-color;
+
+    &:hover {
+      background: $blue-hover;
+    }
+  }
+
+  &[aria-pressed="true"] {
+    background: $blue;
+    color: $text-on-color;
+  }
+}
+
+ul.plain,
+ol.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+kbd {
+  font:
+    12px ui-monospace,
+    monospace;
+  background: $subtle;
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+
+a {
+  color: $blue;
+}

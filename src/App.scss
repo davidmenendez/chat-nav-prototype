@@ -1,0 +1,315 @@
+@use "variables" as *;
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  height: 100%;
+  padding: 16px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  background: $layer;
+  padding: 8px 12px;
+  z-index: 10;
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+main {
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+
+// ---- Chat ----
+.chat {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  min-height: 0;
+  background: $layer;
+  border: 1px solid $subtle;
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: $header-bg;
+    color: $text-on-color;
+
+    h1 {
+      font-size: 16px;
+      font-weight: 400;
+      margin: 0;
+    }
+
+    div {
+      display: flex;
+      gap: 8px;
+    }
+
+    // Inverse buttons on the dark header.
+    button {
+      color: $text-on-color;
+      border-color: $text-on-color;
+
+      &:hover {
+        background: $text-on-color;
+        color: $header-bg;
+      }
+    }
+
+    :focus-visible {
+      outline: $focus-inverse;
+    }
+  }
+
+  &__messages {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  &__composer {
+    border-top: 1px solid $subtle;
+    padding: 12px 16px 8px;
+  }
+}
+
+.list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msg {
+  display: flex;
+
+  &__card {
+    max-width: 85%;
+    padding: 8px 12px;
+    background: $assistant-bg;
+    border: 1px solid $assistant-border;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    &:focus-visible {
+      outline-width: 3px;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &--user {
+    justify-content: flex-end;
+
+    .msg__card {
+      background: $user-bg;
+      border-color: $user-bg;
+      color: $text-on-color;
+
+      // Blue focus rings disappear on the blue bubble.
+      :focus-visible {
+        outline: $focus-inverse;
+      }
+
+      a {
+        color: $text-on-color;
+      }
+    }
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// WCAG 2.5.8: pointer targets must be at least 24x24px.
+.msg__card ul.plain a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+// Carbon tag-style interactive chips.
+.chip {
+  border-radius: 16px;
+  background: $chip-bg;
+  color: $chip-text;
+  border-color: $chip-border;
+
+  &:hover {
+    background: $chip-border;
+    border-color: $chip-border;
+    color: $text;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+
+  button {
+    min-height: 28px;
+    font-size: 12px;
+  }
+}
+
+.code {
+  margin: 0;
+  background: $code-bg;
+  color: $code-text;
+  padding: 8px;
+
+  figcaption {
+    font-size: 12px;
+    color: $code-muted;
+  }
+
+  pre {
+    margin: 4px 0 8px;
+    white-space: pre-wrap;
+    font:
+      12px ui-monospace,
+      monospace;
+  }
+
+  button {
+    color: $code-text;
+    border-color: $code-border;
+    min-height: 28px;
+    font-size: 12px;
+
+    &:hover {
+      background: $code-hover;
+      border-color: $code-border;
+      color: $code-text;
+    }
+  }
+
+  :focus-visible {
+    outline: $focus-inverse;
+  }
+}
+
+.composer__row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+textarea {
+  flex: 1;
+  font: inherit;
+  color: $text;
+  padding: 8px;
+  background: $field-bg;
+  border: 0;
+  border-bottom: 1px solid $border;
+  resize: none;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: $muted;
+}
+
+// ---- Dialog ----
+.dialog {
+  max-width: 560px;
+  border: 1px solid $border;
+  padding: 24px;
+
+  &::backdrop {
+    background: rgba(22, 22, 22, 0.6);
+  }
+
+  h2 {
+    margin-top: 0;
+  }
+
+  table {
+    border-collapse: collapse;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid $subtle;
+    vertical-align: top;
+  }
+
+  th {
+    background: $field-bg;
+  }
+}
+
+// ---- Lab panel ----
+.lab {
+  overflow-y: auto;
+  background: $layer;
+  border: 1px solid $subtle;
+  padding: 16px;
+
+  @media (max-width: 900px) {
+    max-height: 30vh;
+  }
+
+  h2,
+  h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+
+  h3 {
+    margin-top: 16px;
+    font-size: 14px;
+  }
+
+  fieldset {
+    border: 1px solid $subtle;
+    margin: 12px 0 0;
+    padding: 8px 12px;
+  }
+
+  legend {
+    font-weight: 600;
+    padding: 0 4px;
+  }
+}
+
+.opt {
+  display: block;
+  padding: 2px 0;
+}
+
+.log {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 12px;
+}
