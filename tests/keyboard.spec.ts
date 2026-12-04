@@ -109,7 +109,7 @@ test("message controls are not tab stops until Enter is pressed", async ({ page 
 test("Enter on a message with nothing interactive says so", async ({ page }) => {
   await press(page, "ArrowUp", "ArrowUp", "Enter"); // message 4: user text only
   expect(await where(page)).toBe("message 4");
-  await expect(page.getByRole("status")).toHaveText("No interactive content in this message");
+  await expect(page.getByTestId("live-regions")).toHaveText("No interactive content in this message");
 });
 
 test("F6 and Shift+F6 cycle regions", async ({ page }) => {
@@ -142,6 +142,21 @@ test("sending a message adds a reply without moving focus", async ({ page }) => 
   await press(page, "Enter");
   await expect(page.locator("[data-msg-id]")).toHaveCount(8);
   expect(await where(page)).toBe("composer");
+});
+
+test("the same announcement twice in a row is written to a different live region each time", async ({ page }) => {
+  // A screen reader only speaks when a region's text changes, so repeats must alternate.
+  const regions = page.locator("[aria-live=polite]");
+
+  await page.locator("#composer").fill("one");
+  await press(page, "Enter");
+  await expect(regions.nth(0)).toHaveText("Assistant replied");
+  await expect(regions.nth(1)).toHaveText("");
+
+  await page.locator("#composer").fill("two");
+  await press(page, "Enter");
+  await expect(regions.nth(1)).toHaveText("Assistant replied");
+  await expect(regions.nth(0)).toHaveText("");
 });
 
 test("Alt+↑ option: ↑ no longer enters, Alt+↑ does", async ({ page }) => {

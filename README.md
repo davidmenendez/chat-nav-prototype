@@ -21,7 +21,7 @@ yarn test   # automated keyboard + axe accessibility tests
 - `src/Composer.tsx` – the message box, including the `↑` entry key
 - `src/Message.tsx` – one message: roving tabindex, name and description
 - `src/MessageBlock.tsx` – the content inside a message (text, code, links, chips, attachments, feedback buttons)
-- `src/useAnnouncer.ts` + `src/LiveRegion.tsx` – screen reader announcements
+- `src/useAnnouncer.ts` + `src/LiveRegions.tsx` – screen reader announcements
 - `src/dom.ts` – selectors shared by the keyboard code and the markup
 - `src/LabPanel.tsx` + `src/settings.ts` – the navigation options toggled in the "Navigation lab" panel
 - `src/data.ts` – seed messages and canned replies

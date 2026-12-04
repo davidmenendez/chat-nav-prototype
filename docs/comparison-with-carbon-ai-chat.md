@@ -47,7 +47,7 @@ Read [`keyboard-navigation.md`](keyboard-navigation.md) first. It explains the p
 | **`Esc`** | From anywhere in the list, straight to the message box. | One level at a time: control, then message, then message box. |
 | **`F6`** | Toggles between the message box and the last message. Off by default. | Cycles header, messages and message box. |
 | **Instructions** | One long `aria-label` on each scroll handle. Shown as text while the handle has focus (desktop). | A hint under the message box that changes with context. A shortcuts dialog (`?`). |
-| **Announcements** | One shared announcer with a 250 ms delay for NVDA. | A single `role="status"` region. |
+| **Announcements** | One shared announcer with a 250 ms delay for NVDA. Two `aria-live` regions that take turns, with the same 250 ms delay. |
 | **List semantics** | Plain `div`s. I found no `list` or `article` roles on the message list or its messages. | `ol` / `li` / `article`, each named with its position. |
 | **Mobile** | The handle is a hidden button with no click action. | Not handled. |
 
@@ -157,7 +157,7 @@ The issue says that changing the model is out of scope for #1842, and that #1209
 
 ### 4.6 Announcements
 
-Keep the chat's shared announcer. **Do not port the prototype's status region.** The prototype's region combines `role="status"` with `aria-live` and `aria-atomic`. The chat's own guidance says to pick one and keep `aria-atomic` off by default. The prototype's announcement wording is still useful (see [`keyboard-navigation.md` section 5](keyboard-navigation.md#5-what-a-screen-reader-says)).
+Keep the chat's shared announcer. **Do not port the prototype's live regions.** The chat's announcer is more battle-tested: it rotates three regions and has screen reader workarounds. The prototype's version is a simplified copy of the same idea. The prototype's announcement wording is still useful (see [`keyboard-navigation.md` section 5](keyboard-navigation.md#5-what-a-screen-reader-says)).
 
 ### 4.7 Structure
 

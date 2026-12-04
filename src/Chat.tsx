@@ -7,7 +7,7 @@ import {
   MESSAGE_SELECTOR,
   messageAtIndexSelector,
 } from "./dom";
-import { LiveRegion } from "./LiveRegion";
+import { LiveRegions } from "./LiveRegions";
 import { Message } from "./Message";
 import type { NavSettings } from "./settings";
 import { ShortcutsDialog } from "./ShortcutsDialog";
@@ -64,7 +64,7 @@ export function Chat({ settings, onLog }: Props) {
   const headerRef = useRef<HTMLElement>(null);
   const repliesSent = useRef(0);
 
-  const { liveText, announce } = useAnnouncer(settings.announce, onLog);
+  const { liveTexts, announce } = useAnnouncer(settings.announce, onLog);
 
   const lastIndex = messages.length - 1;
   const entryLabel = settings.entryKey === "ArrowUp" ? "↑" : "Alt + ↑";
@@ -273,7 +273,7 @@ export function Chat({ settings, onLog }: Props) {
         hint={hint}
       />
 
-      <LiveRegion text={liveText} />
+      <LiveRegions texts={liveTexts} />
 
       <ShortcutsDialog
         open={shortcutsOpen}

@@ -170,8 +170,9 @@ test.describe("structure screen readers rely on", () => {
     `);
   });
 
-  test("status region exists and starts empty", async ({ page }) => {
-    await expect(page.getByRole("status")).toHaveText("");
+  test("live regions exist and start empty", async ({ page }) => {
+    await expect(page.locator("[aria-live=polite]")).toHaveCount(2);
+    await expect(page.getByTestId("live-regions")).toHaveText("");
   });
 
   test("feedback buttons expose their pressed state", async ({ page }) => {
