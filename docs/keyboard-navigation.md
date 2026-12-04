@@ -21,7 +21,8 @@ Prototype for [carbon-ai-chat#1209](https://github.com/carbon-design-system/carb
 8. [Open questions and known gaps](#8-open-questions-and-known-gaps)
 9. [Test checklist](#9-test-checklist)
 10. [Sources](#10-sources)
-11. [Glossary](#11-glossary)
+11. [FAQ and architectural rationale](#11-faq-and-architectural-rationale)
+12. [Glossary](#12-glossary)
 
 ---
 
@@ -324,7 +325,55 @@ Read these before changing the model.
 - [`status` role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role)
 - [`log` role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/log_role)
 
-## 11. Glossary
+## 11. FAQ and architectural rationale
+
+This section addresses architectural context, questions about industry standards, and the rationale for creating a standalone prototype.
+
+### 11.1 Is there an existing W3C or ARIA standard for chat navigation?
+
+**No.** The W3C WAI-ARIA Authoring Practices Guide (APG) has no Chat pattern.
+
+- **`role="log"`**: The ARIA specification defines `role="log"` strictly for status updates (live region announcements when new entries arrive). It specifies no keyboard navigation keys.
+- **`role="feed"`**: The closest APG pattern (`feed`) explicitly notes:
+  > *"There is no established keyboard convention for a feed... Providing easily discoverable keyboard interface documentation is especially important."*
+- There is no browser-native `<chat>` element. Consequently, every major platform (Slack, Teams, Discord, VS Code) has had to author its own custom keyboard patterns.
+
+### 11.2 Traditional chat vs. AI assistant chat: why AI chat needs a dedicated model
+
+Traditional human-to-human messaging apps (Slack, Discord, Teams) and AI assistant interfaces (Carbon AI Chat, ChatGPT, Claude) have fundamentally different content and interaction density:
+
+| Dimension | Traditional Chat (Slack, Discord) | AI Assistant Chat (Carbon AI Chat, Copilot) |
+|---|---|---|
+| **Content structure** | Mostly short plain text or single paragraphs. | Multi-block markdown, syntax-highlighted code, tables, citations, and collapsible reasoning blocks. |
+| **Interactive controls** | 0 to 1 buttons (actions often hidden in hover/context menus). | **5 to 10+ interactive controls per message**: "Copy code" buttons, external documentation links (`opens in new tab`), suggestion chips, attachment downloads, and message feedback actions (Copy, Helpful, Not helpful). |
+| **Cost of flat `Tab` navigation** | Manageable (~10 messages = 10 tab stops). | **Catastrophic** (~10 messages = 60–80+ tab stops before reaching the prompt box). |
+| **Shortcuts & host clash** | Often standalone desktop apps with single-key shortcuts (`e` to edit, `r` to reply). | Embedded web widgets, modals, or enterprise dashboards where single-character shortcuts can conflict with host applications ([WCAG 2.1.4](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html)). |
+
+Because an AI assistant message contains multiple functional components, flat `Tab` navigation fails completely.
+
+### 11.3 What problems does this prototype solve over Carbon AI Chat's previous model?
+
+1. **The Discovery & Entry Problem**:
+   - *Previous*: Users had to navigate to invisible "Scroll Handles" ("Chat history begin" / "Chat history end") with long instruction labels. Keyboard users rarely discovered them.
+   - *Prototype*: Contextual hints appear directly below the message box (`↑ browse messages`), pointing to the list via `aria-describedby`. Pressing `↑` from the prompt enters immediately.
+2. **Announcements and Screen Reader Verbosity**:
+   - *Previous*: Moving focus to a message read a monolithic block of raw text and speaker metadata all at once, which re-read completely if an inner control took focus.
+   - *Prototype*: Messages expose a concise name with position (`"Assistant, message 4 of 6"`), the primary text as a description, and an interactive count hint (`"3 interactive items. Press Enter to interact."`).
+3. **Focus Trapping vs. Navigation Flow**:
+   - *Previous*: Users could get trapped or faced long tab sequences with no predictable drill-down.
+   - *Prototype*: Implements a two-tier hierarchy (`↑`/`↓` between messages; `Enter` to step into controls; `Esc` to step back one level). `Tab` past the last control gracefully continues without trapping ([WCAG 2.1.2](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html)).
+4. **Pointer and Keyboard Synchronization**:
+   - *Prototype*: Clicking any control inside a message immediately syncs roving tabindex state, ensuring subsequent `Tab` and `Esc` key presses work predictably from that element.
+
+### 11.4 Why build a standalone prototype before changing the main repository?
+
+1. **Rapid Cycle Time**: Testing accessibility nuances (such as live region race conditions across screen readers and roving tabindex edge cases) in a small, isolated React app is significantly faster than debugging inside complex multi-package web component mono-repos.
+2. **Empirical Evidence**: The prototype provides automated Playwright key-flow tests and axe-core compliance scans that prove the model works before writing production web components.
+3. **Reference Implementation**: When implementing the shared list shells (`cds-aichat-messages-shell` and `cds-aichat-message-item-shell` in issues #1842 / #1843), engineers have an exact behavioral specification to follow.
+
+---
+
+## 12. Glossary
 
 Short definitions of the terms used in these docs.
 
