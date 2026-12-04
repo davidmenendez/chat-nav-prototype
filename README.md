@@ -3,6 +3,9 @@
 Prototype for exploring keyboard navigation in a chat UI, based on
 [carbon-ai-chat#1209](https://github.com/carbon-design-system/carbon-ai-chat/issues/1209).
 
+**Live demo:** https://davidmenendez.github.io/chat-nav-prototype/
+
+
 ```sh
 yarn        # install
 yarn dev    # start the dev server
